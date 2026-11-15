@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { entrar, estaAutenticado, sair } from './auth'
+import { entrar, estaAutenticado, perfilDoUsuario, sair } from './auth'
 import { ApiError } from './http'
-import { lerToken, salvarToken } from './session'
+import { lerPerfil, lerToken, salvarPerfil, salvarToken } from './session'
 
 function respostaJson(corpo: unknown, status = 200): Response {
     return new Response(JSON.stringify(corpo), {
@@ -38,24 +38,25 @@ describe('auth', () => {
     })
 
     describe('entrar', () => {
-        it('envia usuário e senha para /auth/login e guarda o token recebido', async () => {
-            fetchFalso.mockResolvedValue(respostaJson({ token: 'token-novo' }))
+        it('envia usuário e senha para /auth/login e guarda o token e o perfil recebidos', async () => {
+            fetchFalso.mockResolvedValue(respostaJson({ token: 'token-novo', perfil: 'FUNCIONARIO' }))
 
-            await entrar('admin', 'senha-de-teste')
+            await entrar('caixa-1', 'senha-de-teste')
 
             const [url, init] = fetchFalso.mock.calls[0] as [string, RequestInit]
             expect(url).toBe('http://api.teste/auth/login')
             expect(init.method).toBe('POST')
             expect(JSON.parse(init.body as string)).toEqual({
-                username: 'admin',
+                username: 'caixa-1',
                 senha: 'senha-de-teste',
             })
             expect(lerToken()).toBe('token-novo')
+            expect(lerPerfil()).toBe('FUNCIONARIO')
         })
 
         it('não manda um token antigo junto com o login', async () => {
             salvarToken('token-antigo')
-            fetchFalso.mockResolvedValue(respostaJson({ token: 'token-novo' }))
+            fetchFalso.mockResolvedValue(respostaJson({ token: 'token-novo', perfil: 'ADMIN' }))
 
             await entrar('admin', 'senha-de-teste')
 
@@ -63,7 +64,7 @@ describe('auth', () => {
             expect(init.headers).not.toHaveProperty('Authorization')
         })
 
-        it('com credenciais inválidas mostra a mensagem da API e não guarda token', async () => {
+        it('com credenciais inválidas mostra a mensagem da API e não guarda nada', async () => {
             fetchFalso.mockResolvedValue(
                 respostaJson({ status: 401, erro: 'Usuário ou senha inválidos' }, 401),
             )
@@ -73,15 +74,37 @@ describe('auth', () => {
             expect(erro.status).toBe(401)
             expect(erro.message).toBe('Usuário ou senha inválidos')
             expect(lerToken()).toBeNull()
+            expect(lerPerfil()).toBeNull()
         })
 
         it('trata resposta sem token como erro e não guarda nada', async () => {
-            fetchFalso.mockResolvedValue(respostaJson({}))
+            fetchFalso.mockResolvedValue(respostaJson({ perfil: 'ADMIN' }))
 
             const erro = await capturarErro(entrar('admin', 'senha-de-teste'))
 
             expect(erro.message).toBe('Resposta inesperada do servidor.')
             expect(lerToken()).toBeNull()
+            expect(lerPerfil()).toBeNull()
+        })
+
+        it('trata resposta sem perfil como erro e não guarda o token', async () => {
+            fetchFalso.mockResolvedValue(respostaJson({ token: 'token-novo' }))
+
+            const erro = await capturarErro(entrar('admin', 'senha-de-teste'))
+
+            expect(erro.message).toBe('Resposta inesperada do servidor.')
+            expect(lerToken()).toBeNull()
+            expect(lerPerfil()).toBeNull()
+        })
+
+        it('trata um perfil desconhecido como erro e não guarda nada', async () => {
+            fetchFalso.mockResolvedValue(respostaJson({ token: 'token-novo', perfil: 'DONO' }))
+
+            const erro = await capturarErro(entrar('admin', 'senha-de-teste'))
+
+            expect(erro.message).toBe('Resposta inesperada do servidor.')
+            expect(lerToken()).toBeNull()
+            expect(lerPerfil()).toBeNull()
         })
     })
 
@@ -92,6 +115,15 @@ describe('auth', () => {
             sair()
 
             expect(lerToken()).toBeNull()
+        })
+
+        it('remove também o perfil salvo', () => {
+            salvarToken('abc123')
+            salvarPerfil('ADMIN')
+
+            sair()
+
+            expect(lerPerfil()).toBeNull()
         })
     })
 
@@ -104,6 +136,18 @@ describe('auth', () => {
             salvarToken('abc123')
 
             expect(estaAutenticado()).toBe(true)
+        })
+    })
+
+    describe('perfilDoUsuario', () => {
+        it('é nulo quando não há sessão', () => {
+            expect(perfilDoUsuario()).toBeNull()
+        })
+
+        it('devolve o perfil guardado no login', () => {
+            salvarPerfil('FUNCIONARIO')
+
+            expect(perfilDoUsuario()).toBe('FUNCIONARIO')
         })
     })
 })

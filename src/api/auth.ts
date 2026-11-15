@@ -1,8 +1,10 @@
 import { ApiError, requisitar } from './http'
-import { lerToken, limparToken, salvarToken } from './session'
+import { lerPerfil, lerToken, limparToken, salvarPerfil, salvarToken } from './session'
+import type { Perfil } from './session'
 
 interface RespostaLogin {
     token?: unknown
+    perfil?: unknown
 }
 
 export async function entrar(username: string, senha: string): Promise<void> {
@@ -13,12 +15,14 @@ export async function entrar(username: string, senha: string): Promise<void> {
     })
 
     const token = resposta?.token
+    const perfil = resposta?.perfil
 
-    if (typeof token !== 'string' || token === '') {
+    if (typeof token !== 'string' || token === '' || (perfil !== 'ADMIN' && perfil !== 'FUNCIONARIO')) {
         throw new ApiError(500, 'Resposta inesperada do servidor.')
     }
 
     salvarToken(token)
+    salvarPerfil(perfil)
 }
 
 export function sair(): void {
@@ -27,4 +31,8 @@ export function sair(): void {
 
 export function estaAutenticado(): boolean {
     return lerToken() !== null
+}
+
+export function perfilDoUsuario(): Perfil | null {
+    return lerPerfil()
 }
