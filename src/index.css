@@ -201,3 +201,47 @@ tbody tr:hover {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* Cabeçalho da seção e formulário */
+
+.cabecalho-secao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.cabecalho-secao h2 {
+  margin: 0;
+}
+
+.formulario {
+  max-width: 28rem;
+  padding: 1.5rem;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.acoes {
+  display: flex;
+  gap: 0.75rem;
+}
+
+/* Botão secundário */
+
+button.secundario {
+  color: var(--texto);
+  background: transparent;
+  border-color: var(--borda);
+}
+
+button.secundario:hover:not(:disabled) {
+  background: var(--fundo);
+}
+
+td button.secundario {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+}
