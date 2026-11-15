@@ -156,3 +156,48 @@ input:focus-visible {
   width: min(100% - 2rem, 72rem);
   margin: 1.5rem auto;
 }
+
+/* Produtos */
+
+.produtos h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.produtos [role='status'] {
+  color: var(--texto-suave);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+}
+
+th,
+td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--borda);
+}
+
+th {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover {
+  background: var(--fundo);
+}
+
+.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
