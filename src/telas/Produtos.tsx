@@ -1,6 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { ApiError } from '../api/http'
-import { atualizarProduto, criarProduto, listarProdutos } from '../api/produtos'
+import {
+    atualizarProduto,
+    criarProduto,
+    excluirProduto,
+    listarProdutos,
+} from '../api/produtos'
 import type { DadosProduto, Produto } from '../api/produtos'
 import FormularioProduto from './FormularioProduto'
 
@@ -11,14 +16,23 @@ type Estado =
 
 type Formulario = { aberto: false } | { aberto: true; produto?: Produto }
 
+interface Exclusao {
+    produto: Produto
+    excluindo: boolean
+    erro: string | null
+}
+
 const formatoMoeda = new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL',
 })
 
 function Produtos() {
+    const idConfirmacao = useId()
+
     const [estado, setEstado] = useState<Estado>({ situacao: 'carregando' })
     const [formulario, setFormulario] = useState<Formulario>({ aberto: false })
+    const [exclusao, setExclusao] = useState<Exclusao | null>(null)
     const [tentativa, setTentativa] = useState(0)
 
     useEffect(() => {
@@ -52,6 +66,11 @@ function Produtos() {
         setTentativa((atual) => atual + 1)
     }
 
+    function abrirFormulario(produto?: Produto) {
+        setExclusao(null)
+        setFormulario({ aberto: true, produto })
+    }
+
     async function salvar(dados: DadosProduto) {
         if (formulario.aberto && formulario.produto) {
             await atualizarProduto(formulario.produto.id, dados)
@@ -60,6 +79,33 @@ function Produtos() {
         }
 
         setFormulario({ aberto: false })
+        recarregar()
+    }
+
+    async function confirmarExclusao() {
+        if (!exclusao) {
+            return
+        }
+
+        const { produto } = exclusao
+
+        setExclusao({ produto, excluindo: true, erro: null })
+
+        try {
+            await excluirProduto(produto.id)
+        } catch (falha) {
+            setExclusao({
+                produto,
+                excluindo: false,
+                erro:
+                    falha instanceof ApiError
+                        ? falha.message
+                        : 'Não foi possível excluir o produto.',
+            })
+            return
+        }
+
+        setExclusao(null)
         recarregar()
     }
 
@@ -87,7 +133,7 @@ function Produtos() {
                 <h2>Produtos</h2>
 
                 {estado.situacao === 'pronto' && (
-                    <button type="button" onClick={() => setFormulario({ aberto: true })}>
+                    <button type="button" onClick={() => abrirFormulario()}>
                         Novo produto
                     </button>
                 )}
@@ -106,6 +152,43 @@ function Produtos() {
                         Tentar novamente
                     </button>
                 </>
+            )}
+
+            {estado.situacao === 'pronto' && exclusao && (
+                <div
+                    role="alertdialog"
+                    aria-labelledby={idConfirmacao}
+                    className="confirmacao"
+                >
+                    <p id={idConfirmacao}>
+                        Excluir {exclusao.produto.nome}? Esta ação não pode ser desfeita.
+                    </p>
+
+                    {exclusao.erro && (
+                        <p role="alert" className="erro">
+                            {exclusao.erro}
+                        </p>
+                    )}
+
+                    <div className="acoes">
+                        <button
+                            type="button"
+                            className="perigo"
+                            disabled={exclusao.excluindo}
+                            onClick={confirmarExclusao}
+                        >
+                            {exclusao.excluindo ? 'Excluindo...' : 'Confirmar exclusão'}
+                        </button>
+                        <button
+                            type="button"
+                            className="secundario"
+                            disabled={exclusao.excluindo}
+                            onClick={() => setExclusao(null)}
+                        >
+                            Manter produto
+                        </button>
+                    </div>
+                </div>
             )}
 
             {estado.situacao === 'pronto' && estado.produtos.length === 0 && (
@@ -135,14 +218,26 @@ function Produtos() {
                             <td className="numero">{formatoMoeda.format(produto.preco)}</td>
                             <td className="numero">{produto.estoque}</td>
                             <td className="numero">
-                                <button
-                                    type="button"
-                                    className="secundario"
-                                    aria-label={`Editar ${produto.nome}`}
-                                    onClick={() => setFormulario({ aberto: true, produto })}
-                                >
-                                    Editar
-                                </button>
+                                <div className="acoes-linha">
+                                    <button
+                                        type="button"
+                                        className="secundario"
+                                        aria-label={`Editar ${produto.nome}`}
+                                        onClick={() => abrirFormulario(produto)}
+                                    >
+                                        Editar
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="secundario perigo"
+                                        aria-label={`Excluir ${produto.nome}`}
+                                        onClick={() =>
+                                            setExclusao({ produto, excluindo: false, erro: null })
+                                        }
+                                    >
+                                        Excluir
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     ))}
