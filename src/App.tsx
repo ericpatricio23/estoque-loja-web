@@ -1,19 +1,29 @@
 import { useEffect, useState } from 'react'
-import { estaAutenticado, sair } from './api/auth'
+import { estaAutenticado, perfilDoUsuario, sair } from './api/auth'
 import { registrarAoExpirarSessao } from './api/http'
+import type { Perfil } from './api/session'
 import Login from './telas/Login'
 import NovaVenda from './telas/NovaVenda'
 import Produtos from './telas/Produtos'
 
 type Secao = 'vendas' | 'produtos'
 
+const ROTULO_DO_PERFIL: Record<Perfil, string> = {
+    ADMIN: 'Administrador',
+    FUNCIONARIO: 'Funcionário',
+}
+
+function lerSessao(): Perfil | null {
+    return estaAutenticado() ? perfilDoUsuario() : null
+}
+
 function App() {
-    const [autenticado, setAutenticado] = useState(estaAutenticado)
+    const [perfil, setPerfil] = useState<Perfil | null>(lerSessao)
     const [secao, setSecao] = useState<Secao>('vendas')
 
     useEffect(() => {
         registrarAoExpirarSessao(() => {
-            setAutenticado(false)
+            setPerfil(null)
             setSecao('vendas')
         })
 
@@ -22,13 +32,16 @@ function App() {
 
     function aoSair() {
         sair()
-        setAutenticado(false)
+        setPerfil(null)
         setSecao('vendas')
     }
 
-    if (!autenticado) {
-        return <Login aoEntrar={() => setAutenticado(true)} />
+    if (!perfil) {
+        return <Login aoEntrar={() => setPerfil(lerSessao())} />
     }
+
+    const ehAdministrador = perfil === 'ADMIN'
+    const secaoAtual: Secao = ehAdministrador ? secao : 'vendas'
 
     return (
         <div className="painel">
@@ -39,27 +52,32 @@ function App() {
                     <button
                         type="button"
                         className="aba"
-                        aria-current={secao === 'vendas' ? 'page' : undefined}
+                        aria-current={secaoAtual === 'vendas' ? 'page' : undefined}
                         onClick={() => setSecao('vendas')}
                     >
                         Vendas
                     </button>
-                    <button
-                        type="button"
-                        className="aba"
-                        aria-current={secao === 'produtos' ? 'page' : undefined}
-                        onClick={() => setSecao('produtos')}
-                    >
-                        Produtos
-                    </button>
+
+                    {ehAdministrador && (
+                        <button
+                            type="button"
+                            className="aba"
+                            aria-current={secaoAtual === 'produtos' ? 'page' : undefined}
+                            onClick={() => setSecao('produtos')}
+                        >
+                            Produtos
+                        </button>
+                    )}
                 </nav>
+
+                <span className="perfil">{ROTULO_DO_PERFIL[perfil]}</span>
 
                 <button type="button" onClick={aoSair}>
                     Sair
                 </button>
             </header>
 
-            <main>{secao === 'vendas' ? <NovaVenda /> : <Produtos />}</main>
+            <main>{secaoAtual === 'vendas' ? <NovaVenda /> : <Produtos />}</main>
         </div>
     )
 }

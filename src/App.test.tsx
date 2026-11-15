@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { requisitar } from './api/http'
-import { lerToken, salvarToken } from './api/session'
+import { lerPerfil, lerToken, salvarPerfil, salvarToken } from './api/session'
+import type { Perfil } from './api/session'
 
 function respostaJson(corpo: unknown, status = 200): Response {
     return new Response(JSON.stringify(corpo), {
@@ -26,7 +27,9 @@ describe('App', () => {
             const metodo = init?.method ?? 'GET'
 
             if (url.endsWith('/auth/login')) {
-                return Promise.resolve(respostas.login?.() ?? respostaJson({ token: 'token-novo' }))
+                return Promise.resolve(
+                    respostas.login?.() ?? respostaJson({ token: 'token-novo', perfil: 'ADMIN' }),
+                )
             }
 
             if (url.endsWith('/produtos') && metodo === 'GET') {
@@ -39,6 +42,11 @@ describe('App', () => {
 
             return Promise.resolve(respostaJson({}, 404))
         })
+    }
+
+    function iniciarSessao(perfil: Perfil) {
+        salvarToken('abc123')
+        salvarPerfil(perfil)
     }
 
     async function entrarPeloFormulario(pessoa: ReturnType<typeof userEvent.setup>) {
@@ -67,8 +75,17 @@ describe('App', () => {
         expect(screen.queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument()
     })
 
-    it('abre o painel na tela de vendas quando já existe uma sessão', async () => {
+    it('mostra o login quando há um token guardado sem perfil válido', () => {
         salvarToken('abc123')
+
+        render(<App />)
+
+        expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument()
+    })
+
+    it('abre o painel na tela de vendas quando já existe uma sessão', async () => {
+        iniciarSessao('ADMIN')
 
         render(<App />)
 
@@ -86,11 +103,34 @@ describe('App', () => {
 
         expect(await screen.findByRole('heading', { name: 'Painel' })).toBeInTheDocument()
         expect(lerToken()).toBe('token-novo')
+        expect(lerPerfil()).toBe('ADMIN')
+        expect(await screen.findByLabelText('Produto 1')).toBeInTheDocument()
+    })
+
+    it('mostra as abas de vendas e de produtos para o administrador', async () => {
+        iniciarSessao('ADMIN')
+
+        render(<App />)
+
+        expect(screen.getByRole('button', { name: 'Vendas' })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Produtos' })).toBeInTheDocument()
+        expect(screen.getByText('Administrador')).toBeInTheDocument()
+        await screen.findByLabelText('Produto 1')
+    })
+
+    it('mostra só a aba de vendas para o funcionário', async () => {
+        iniciarSessao('FUNCIONARIO')
+
+        render(<App />)
+
+        expect(screen.getByRole('button', { name: 'Vendas' })).toHaveAttribute('aria-current', 'page')
+        expect(screen.queryByRole('button', { name: 'Produtos' })).not.toBeInTheDocument()
+        expect(screen.getByText('Funcionário')).toBeInTheDocument()
         expect(await screen.findByLabelText('Produto 1')).toBeInTheDocument()
     })
 
     it('troca para a lista de produtos ao clicar em Produtos', async () => {
-        salvarToken('abc123')
+        iniciarSessao('ADMIN')
         configurarServidor({
             listaProdutos: () =>
                 respostaJson([{ id: 1, nome: 'Camiseta', preco: 59.9, estoque: 10 }]),
@@ -106,7 +146,7 @@ describe('App', () => {
     })
 
     it('marca a seção ativa na navegação', async () => {
-        salvarToken('abc123')
+        iniciarSessao('ADMIN')
         const pessoa = userEvent.setup()
         render(<App />)
         await screen.findByLabelText('Produto 1')
@@ -121,8 +161,8 @@ describe('App', () => {
         expect(await screen.findByText('Nenhum produto cadastrado.')).toBeInTheDocument()
     })
 
-    it('volta ao login e apaga o token ao clicar em Sair', async () => {
-        salvarToken('abc123')
+    it('volta ao login e apaga o token e o perfil ao clicar em Sair', async () => {
+        iniciarSessao('ADMIN')
         const pessoa = userEvent.setup()
         render(<App />)
         await screen.findByLabelText('Produto 1')
@@ -131,10 +171,11 @@ describe('App', () => {
 
         expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument()
         expect(lerToken()).toBeNull()
+        expect(lerPerfil()).toBeNull()
     })
 
     it('volta para a tela de vendas depois de sair e entrar de novo', async () => {
-        salvarToken('abc123')
+        iniciarSessao('ADMIN')
         const pessoa = userEvent.setup()
         render(<App />)
         await screen.findByLabelText('Produto 1')
@@ -148,8 +189,25 @@ describe('App', () => {
         expect(screen.getByRole('button', { name: 'Vendas' })).toHaveAttribute('aria-current', 'page')
     })
 
+    it('não deixa o funcionário herdar o menu do administrador que saiu antes', async () => {
+        iniciarSessao('ADMIN')
+        configurarServidor({
+            login: () => respostaJson({ token: 'token-do-caixa', perfil: 'FUNCIONARIO' }),
+        })
+        const pessoa = userEvent.setup()
+        render(<App />)
+        await screen.findByLabelText('Produto 1')
+
+        await pessoa.click(screen.getByRole('button', { name: 'Sair' }))
+        await entrarPeloFormulario(pessoa)
+
+        expect(await screen.findByLabelText('Produto 1')).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Produtos' })).not.toBeInTheDocument()
+        expect(screen.getByText('Funcionário')).toBeInTheDocument()
+    })
+
     it('volta ao login quando a sessão expira em qualquer requisição', async () => {
-        salvarToken('abc123')
+        iniciarSessao('ADMIN')
         configurarServidor({
             escritaProdutos: () => respostaJson({ erro: 'Autenticação necessária' }, 401),
         })
@@ -162,10 +220,11 @@ describe('App', () => {
 
         expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument()
         expect(lerToken()).toBeNull()
+        expect(lerPerfil()).toBeNull()
     })
 
     it('volta ao login quando a sessão já expirou ao carregar a tela', async () => {
-        salvarToken('token-vencido')
+        iniciarSessao('ADMIN')
         configurarServidor({
             listaProdutos: () => respostaJson({ erro: 'Autenticação necessária' }, 401),
         })
