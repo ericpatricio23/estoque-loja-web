@@ -245,3 +245,59 @@ td button.secundario {
   padding: 0.375rem 0.75rem;
   font-size: 0.875rem;
 }
+
+/* Exclusão */
+
+:root {
+  --perigo: #c62828;
+  --perigo-hover: #a81f1f;
+  --perigo-texto: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --perigo: #ff7b72;
+    --perigo-hover: #ff9a93;
+    --perigo-texto: #1a0b0a;
+  }
+}
+
+button.perigo {
+  color: var(--perigo-texto);
+  background: var(--perigo);
+}
+
+button.perigo:hover:not(:disabled) {
+  background: var(--perigo-hover);
+}
+
+button.secundario.perigo {
+  color: var(--perigo);
+  background: transparent;
+  border-color: var(--borda);
+}
+
+button.secundario.perigo:hover:not(:disabled) {
+  background: var(--erro-fundo);
+  border-color: var(--erro-borda);
+}
+
+.acoes-linha {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.confirmacao {
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--superficie);
+  border: 1px solid var(--erro-borda);
+  border-left: 4px solid var(--perigo);
+  border-radius: 6px;
+}
+
+.confirmacao > p:first-child {
+  margin: 0 0 0.75rem;
+  font-weight: 500;
+}
