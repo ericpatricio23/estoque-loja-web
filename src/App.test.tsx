@@ -41,6 +41,12 @@ describe('App', () => {
         })
     }
 
+    async function entrarPeloFormulario(pessoa: ReturnType<typeof userEvent.setup>) {
+        await pessoa.type(screen.getByLabelText('Usuário'), 'admin')
+        await pessoa.type(screen.getByLabelText('Senha'), 'senha-de-teste')
+        await pessoa.click(screen.getByRole('button', { name: 'Entrar' }))
+    }
+
     beforeEach(() => {
         sessionStorage.clear()
         fetchFalso.mockReset()
@@ -61,38 +67,57 @@ describe('App', () => {
         expect(screen.queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument()
     })
 
-    it('mostra o painel quando já existe uma sessão', async () => {
+    it('abre o painel na tela de vendas quando já existe uma sessão', async () => {
         salvarToken('abc123')
 
         render(<App />)
 
         expect(screen.getByRole('heading', { name: 'Painel' })).toBeInTheDocument()
         expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument()
-        expect(await screen.findByText('Nenhum produto cadastrado.')).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Vendas' })).toHaveAttribute('aria-current', 'page')
+        expect(await screen.findByLabelText('Produto 1')).toBeInTheDocument()
     })
 
-    it('mostra a lista de produtos no painel', async () => {
+    it('entra no painel, na tela de vendas, depois de um login bem-sucedido', async () => {
+        const pessoa = userEvent.setup()
+        render(<App />)
+
+        await entrarPeloFormulario(pessoa)
+
+        expect(await screen.findByRole('heading', { name: 'Painel' })).toBeInTheDocument()
+        expect(lerToken()).toBe('token-novo')
+        expect(await screen.findByLabelText('Produto 1')).toBeInTheDocument()
+    })
+
+    it('troca para a lista de produtos ao clicar em Produtos', async () => {
         salvarToken('abc123')
         configurarServidor({
             listaProdutos: () =>
                 respostaJson([{ id: 1, nome: 'Camiseta', preco: 59.9, estoque: 10 }]),
         })
-
-        render(<App />)
-
-        expect(await screen.findByRole('row', { name: /Camiseta/ })).toBeInTheDocument()
-    })
-
-    it('entra no painel depois de um login bem-sucedido', async () => {
         const pessoa = userEvent.setup()
         render(<App />)
+        await screen.findByLabelText('Produto 1')
 
-        await pessoa.type(screen.getByLabelText('Usuário'), 'admin')
-        await pessoa.type(screen.getByLabelText('Senha'), 'senha-de-teste')
-        await pessoa.click(screen.getByRole('button', { name: 'Entrar' }))
+        await pessoa.click(screen.getByRole('button', { name: 'Produtos' }))
 
-        expect(await screen.findByRole('heading', { name: 'Painel' })).toBeInTheDocument()
-        expect(lerToken()).toBe('token-novo')
+        expect(await screen.findByRole('row', { name: /Camiseta/ })).toBeInTheDocument()
+        expect(screen.queryByLabelText('Produto 1')).not.toBeInTheDocument()
+    })
+
+    it('marca a seção ativa na navegação', async () => {
+        salvarToken('abc123')
+        const pessoa = userEvent.setup()
+        render(<App />)
+        await screen.findByLabelText('Produto 1')
+
+        expect(screen.getByRole('button', { name: 'Vendas' })).toHaveAttribute('aria-current', 'page')
+        expect(screen.getByRole('button', { name: 'Produtos' })).not.toHaveAttribute('aria-current')
+
+        await pessoa.click(screen.getByRole('button', { name: 'Produtos' }))
+
+        expect(screen.getByRole('button', { name: 'Produtos' })).toHaveAttribute('aria-current', 'page')
+        expect(screen.getByRole('button', { name: 'Vendas' })).not.toHaveAttribute('aria-current')
         expect(await screen.findByText('Nenhum produto cadastrado.')).toBeInTheDocument()
     })
 
@@ -100,12 +125,27 @@ describe('App', () => {
         salvarToken('abc123')
         const pessoa = userEvent.setup()
         render(<App />)
-        await screen.findByText('Nenhum produto cadastrado.')
+        await screen.findByLabelText('Produto 1')
 
         await pessoa.click(screen.getByRole('button', { name: 'Sair' }))
 
         expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument()
         expect(lerToken()).toBeNull()
+    })
+
+    it('volta para a tela de vendas depois de sair e entrar de novo', async () => {
+        salvarToken('abc123')
+        const pessoa = userEvent.setup()
+        render(<App />)
+        await screen.findByLabelText('Produto 1')
+        await pessoa.click(screen.getByRole('button', { name: 'Produtos' }))
+        await screen.findByText('Nenhum produto cadastrado.')
+
+        await pessoa.click(screen.getByRole('button', { name: 'Sair' }))
+        await entrarPeloFormulario(pessoa)
+
+        expect(await screen.findByLabelText('Produto 1')).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Vendas' })).toHaveAttribute('aria-current', 'page')
     })
 
     it('volta ao login quando a sessão expira em qualquer requisição', async () => {
@@ -114,7 +154,7 @@ describe('App', () => {
             escritaProdutos: () => respostaJson({ erro: 'Autenticação necessária' }, 401),
         })
         render(<App />)
-        await screen.findByText('Nenhum produto cadastrado.')
+        await screen.findByLabelText('Produto 1')
 
         await act(async () => {
             await requisitar('/produtos', { metodo: 'POST', corpo: {} }).catch(() => undefined)
@@ -124,7 +164,7 @@ describe('App', () => {
         expect(lerToken()).toBeNull()
     })
 
-    it('volta ao login quando a sessão já expirou ao carregar os produtos', async () => {
+    it('volta ao login quando a sessão já expirou ao carregar a tela', async () => {
         salvarToken('token-vencido')
         configurarServidor({
             listaProdutos: () => respostaJson({ erro: 'Autenticação necessária' }, 401),
