@@ -301,3 +301,139 @@ button.secundario.perigo:hover:not(:disabled) {
   margin: 0 0 0.75rem;
   font-weight: 500;
 }
+
+/* Seleção de produto */
+
+select {
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+}
+
+select:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 2px;
+}
+
+/* Navegação do painel */
+
+.painel header {
+  gap: 1rem;
+}
+
+.painel nav {
+  display: flex;
+  flex: 1;
+  gap: 0.25rem;
+  margin-left: 1rem;
+}
+
+button.aba {
+  color: var(--texto-suave);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+
+button.aba:hover:not(:disabled) {
+  color: var(--texto);
+  background: transparent;
+}
+
+button.aba[aria-current='page'] {
+  color: var(--destaque);
+  border-bottom-color: var(--destaque);
+}
+
+/* Tela de vendas */
+
+:root {
+  --sucesso-texto: #14632b;
+  --sucesso-fundo: #e8f6ec;
+  --sucesso-borda: #a6d9b4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sucesso-texto: #9be3b1;
+    --sucesso-fundo: #16301f;
+    --sucesso-borda: #2f6b43;
+  }
+}
+
+.venda form {
+  max-width: 48rem;
+  padding: 1.5rem;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.item-venda {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem 9rem auto;
+  gap: 0 1rem;
+  align-items: end;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--borda);
+  margin-bottom: 1rem;
+}
+
+.item-venda .subtotal {
+  grid-column: 3;
+  margin: 0 0 1rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.item-venda > button {
+  grid-column: 4;
+  margin-bottom: 1rem;
+}
+
+.venda .total {
+  margin: 1rem 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sucesso {
+  margin: 0 0 1rem;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--sucesso-texto);
+  background: var(--sucesso-fundo);
+  border: 1px solid var(--sucesso-borda);
+  border-radius: 6px;
+}
+
+@media (max-width: 40rem) {
+  .painel header {
+    flex-wrap: wrap;
+  }
+
+  .painel nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .item-venda {
+    grid-template-columns: 1fr;
+  }
+
+  .item-venda .subtotal,
+  .item-venda > button {
+    grid-column: auto;
+  }
+
+  .item-venda .subtotal {
+    text-align: left;
+  }
+}
