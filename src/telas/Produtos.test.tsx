@@ -2,16 +2,24 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/http'
-import { listarProdutos } from '../api/produtos'
+import { atualizarProduto, criarProduto, listarProdutos } from '../api/produtos'
 import Produtos from './Produtos'
 
-vi.mock('../api/produtos', () => ({ listarProdutos: vi.fn() }))
+vi.mock('../api/produtos', () => ({
+    listarProdutos: vi.fn(),
+    criarProduto: vi.fn(),
+    atualizarProduto: vi.fn(),
+}))
 
 describe('Produtos', () => {
     const listarFalso = vi.mocked(listarProdutos)
+    const criarFalso = vi.mocked(criarProduto)
+    const atualizarFalso = vi.mocked(atualizarProduto)
 
     beforeEach(() => {
         listarFalso.mockReset()
+        criarFalso.mockReset()
+        atualizarFalso.mockReset()
     })
 
     it('mostra uma mensagem de carregamento enquanto a API responde', () => {
@@ -54,7 +62,9 @@ describe('Produtos', () => {
     })
 
     it('mostra a mensagem da API quando o carregamento falha', async () => {
-        listarFalso.mockRejectedValue(new ApiError(500, 'Erro no servidor. Tente novamente em instantes.'))
+        listarFalso.mockRejectedValue(
+            new ApiError(500, 'Erro no servidor. Tente novamente em instantes.'),
+        )
 
         render(<Produtos />)
 
@@ -86,5 +96,112 @@ describe('Produtos', () => {
         expect(await screen.findByRole('table')).toBeInTheDocument()
         expect(screen.queryByRole('alert')).not.toBeInTheDocument()
         expect(listarFalso).toHaveBeenCalledTimes(2)
+    })
+
+    it('oferece o botão Novo produto mesmo com a lista vazia', async () => {
+        listarFalso.mockResolvedValue([])
+
+        render(<Produtos />)
+
+        expect(await screen.findByRole('button', { name: 'Novo produto' })).toBeInTheDocument()
+    })
+
+    it('mostra um botão Editar em cada linha', async () => {
+        listarFalso.mockResolvedValue([
+            { id: 1, nome: 'Camiseta', preco: 59.9, estoque: 10 },
+            { id: 2, nome: 'Boné', preco: 39.9, estoque: 5 },
+        ])
+
+        render(<Produtos />)
+
+        expect(await screen.findByRole('button', { name: 'Editar Camiseta' })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Editar Boné' })).toBeInTheDocument()
+    })
+
+    it('cadastra um produto, volta à lista e recarrega os dados', async () => {
+        listarFalso
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([{ id: 1, nome: 'Camiseta', preco: 59.9, estoque: 10 }])
+        criarFalso.mockResolvedValue({ id: 1, nome: 'Camiseta', preco: 59.9, estoque: 10 })
+        const pessoa = userEvent.setup()
+        render(<Produtos />)
+
+        await pessoa.click(await screen.findByRole('button', { name: 'Novo produto' }))
+
+        expect(screen.getByRole('heading', { name: 'Novo produto' })).toBeInTheDocument()
+        expect(screen.queryByRole('table')).not.toBeInTheDocument()
+
+        await pessoa.type(screen.getByLabelText('Nome'), 'Camiseta')
+        await pessoa.type(screen.getByLabelText('Preço'), '59,90')
+        await pessoa.type(screen.getByLabelText('Estoque'), '10')
+        await pessoa.click(screen.getByRole('button', { name: 'Salvar' }))
+
+        expect(await screen.findByRole('row', { name: /Camiseta/ })).toBeInTheDocument()
+        expect(criarFalso).toHaveBeenCalledWith({ nome: 'Camiseta', preco: 59.9, estoque: 10 })
+        expect(listarFalso).toHaveBeenCalledTimes(2)
+        expect(screen.queryByRole('heading', { name: 'Novo produto' })).not.toBeInTheDocument()
+    })
+
+    it('edita um produto existente e mostra o valor atualizado', async () => {
+        listarFalso
+            .mockResolvedValueOnce([{ id: 1, nome: 'Camiseta', preco: 59.9, estoque: 10 }])
+            .mockResolvedValueOnce([{ id: 1, nome: 'Camiseta', preco: 64.9, estoque: 10 }])
+        atualizarFalso.mockResolvedValue({ id: 1, nome: 'Camiseta', preco: 64.9, estoque: 10 })
+        const pessoa = userEvent.setup()
+        render(<Produtos />)
+
+        await pessoa.click(await screen.findByRole('button', { name: 'Editar Camiseta' }))
+
+        expect(screen.getByRole('heading', { name: 'Editar produto' })).toBeInTheDocument()
+        expect(screen.getByLabelText('Nome')).toHaveValue('Camiseta')
+        expect(screen.getByLabelText('Preço')).toHaveValue('59,90')
+        expect(screen.getByLabelText('Estoque')).toHaveValue('10')
+
+        await pessoa.clear(screen.getByLabelText('Preço'))
+        await pessoa.type(screen.getByLabelText('Preço'), '64,90')
+        await pessoa.click(screen.getByRole('button', { name: 'Salvar' }))
+
+        expect(await screen.findByRole('row', { name: /Camiseta/ })).toHaveTextContent(/R\$\s64,90/)
+        expect(atualizarFalso).toHaveBeenCalledWith(1, {
+            nome: 'Camiseta',
+            preco: 64.9,
+            estoque: 10,
+        })
+        expect(criarFalso).not.toHaveBeenCalled()
+        expect(listarFalso).toHaveBeenCalledTimes(2)
+    })
+
+    it('volta à lista ao cancelar, sem chamar a API', async () => {
+        listarFalso.mockResolvedValue([{ id: 1, nome: 'Camiseta', preco: 59.9, estoque: 10 }])
+        const pessoa = userEvent.setup()
+        render(<Produtos />)
+
+        await pessoa.click(await screen.findByRole('button', { name: 'Novo produto' }))
+        await pessoa.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+        expect(await screen.findByRole('table')).toBeInTheDocument()
+        expect(criarFalso).not.toHaveBeenCalled()
+        expect(atualizarFalso).not.toHaveBeenCalled()
+        expect(listarFalso).toHaveBeenCalledTimes(2)
+    })
+
+    it('mantém o formulário aberto e mostra o erro quando a API recusa', async () => {
+        listarFalso.mockResolvedValue([])
+        criarFalso.mockRejectedValue(new ApiError(403, 'Você não tem permissão para esta ação.'))
+        const pessoa = userEvent.setup()
+        render(<Produtos />)
+
+        await pessoa.click(await screen.findByRole('button', { name: 'Novo produto' }))
+        await pessoa.type(screen.getByLabelText('Nome'), 'Camiseta')
+        await pessoa.type(screen.getByLabelText('Preço'), '59,90')
+        await pessoa.type(screen.getByLabelText('Estoque'), '10')
+        await pessoa.click(screen.getByRole('button', { name: 'Salvar' }))
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Você não tem permissão para esta ação.',
+        )
+        expect(screen.getByRole('heading', { name: 'Novo produto' })).toBeInTheDocument()
+        expect(screen.getByLabelText('Nome')).toHaveValue('Camiseta')
+        expect(listarFalso).toHaveBeenCalledTimes(1)
     })
 })
