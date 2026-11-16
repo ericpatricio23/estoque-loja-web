@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { entrar, estaAutenticado, perfilDoUsuario, sair } from './auth'
+import { entrar, estaAutenticado, perfilDoUsuario, sair, usuarioLogado } from './auth'
 import { ApiError } from './http'
-import { lerPerfil, lerToken, salvarPerfil, salvarToken } from './session'
+import {
+    lerNomeDeUsuario,
+    lerPerfil,
+    lerToken,
+    salvarNomeDeUsuario,
+    salvarPerfil,
+    salvarToken,
+} from './session'
 
 function respostaJson(corpo: unknown, status = 200): Response {
     return new Response(JSON.stringify(corpo), {
@@ -38,7 +45,7 @@ describe('auth', () => {
     })
 
     describe('entrar', () => {
-        it('envia usuário e senha para /auth/login e guarda o token e o perfil recebidos', async () => {
+        it('envia usuário e senha para /auth/login e guarda o token, o perfil e o nome recebidos', async () => {
             fetchFalso.mockResolvedValue(respostaJson({ token: 'token-novo', perfil: 'FUNCIONARIO' }))
 
             await entrar('caixa-1', 'senha-de-teste')
@@ -52,6 +59,7 @@ describe('auth', () => {
             })
             expect(lerToken()).toBe('token-novo')
             expect(lerPerfil()).toBe('FUNCIONARIO')
+            expect(lerNomeDeUsuario()).toBe('caixa-1')
         })
 
         it('não manda um token antigo junto com o login', async () => {
@@ -75,6 +83,7 @@ describe('auth', () => {
             expect(erro.message).toBe('Usuário ou senha inválidos')
             expect(lerToken()).toBeNull()
             expect(lerPerfil()).toBeNull()
+            expect(lerNomeDeUsuario()).toBeNull()
         })
 
         it('trata resposta sem token como erro e não guarda nada', async () => {
@@ -85,6 +94,7 @@ describe('auth', () => {
             expect(erro.message).toBe('Resposta inesperada do servidor.')
             expect(lerToken()).toBeNull()
             expect(lerPerfil()).toBeNull()
+            expect(lerNomeDeUsuario()).toBeNull()
         })
 
         it('trata resposta sem perfil como erro e não guarda o token', async () => {
@@ -95,6 +105,7 @@ describe('auth', () => {
             expect(erro.message).toBe('Resposta inesperada do servidor.')
             expect(lerToken()).toBeNull()
             expect(lerPerfil()).toBeNull()
+            expect(lerNomeDeUsuario()).toBeNull()
         })
 
         it('trata um perfil desconhecido como erro e não guarda nada', async () => {
@@ -105,6 +116,7 @@ describe('auth', () => {
             expect(erro.message).toBe('Resposta inesperada do servidor.')
             expect(lerToken()).toBeNull()
             expect(lerPerfil()).toBeNull()
+            expect(lerNomeDeUsuario()).toBeNull()
         })
     })
 
@@ -124,6 +136,15 @@ describe('auth', () => {
             sair()
 
             expect(lerPerfil()).toBeNull()
+        })
+
+        it('remove também o nome de usuário salvo', () => {
+            salvarToken('abc123')
+            salvarNomeDeUsuario('admin')
+
+            sair()
+
+            expect(lerNomeDeUsuario()).toBeNull()
         })
     })
 
@@ -148,6 +169,18 @@ describe('auth', () => {
             salvarPerfil('FUNCIONARIO')
 
             expect(perfilDoUsuario()).toBe('FUNCIONARIO')
+        })
+    })
+
+    describe('usuarioLogado', () => {
+        it('é nulo quando não há sessão', () => {
+            expect(usuarioLogado()).toBeNull()
+        })
+
+        it('devolve o nome guardado no login', () => {
+            salvarNomeDeUsuario('caixa-1')
+
+            expect(usuarioLogado()).toBe('caixa-1')
         })
     })
 })

@@ -1,5 +1,13 @@
 import { ApiError, requisitar } from './http'
-import { lerPerfil, lerToken, limparToken, salvarPerfil, salvarToken } from './session'
+import {
+    lerNomeDeUsuario,
+    lerPerfil,
+    lerToken,
+    limparToken,
+    salvarNomeDeUsuario,
+    salvarPerfil,
+    salvarToken,
+} from './session'
 import type { Perfil } from './session'
 
 interface RespostaLogin {
@@ -23,6 +31,7 @@ export async function entrar(username: string, senha: string): Promise<void> {
 
     salvarToken(token)
     salvarPerfil(perfil)
+    salvarNomeDeUsuario(username)
 }
 
 export function sair(): void {
@@ -35,4 +44,8 @@ export function estaAutenticado(): boolean {
 
 export function perfilDoUsuario(): Perfil | null {
     return lerPerfil()
+}
+
+export function usuarioLogado(): string | null {
+    return lerNomeDeUsuario()
 }

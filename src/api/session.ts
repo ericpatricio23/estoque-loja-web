@@ -2,6 +2,7 @@ export type Perfil = 'ADMIN' | 'FUNCIONARIO'
 
 const CHAVE_TOKEN = 'estoque.token'
 const CHAVE_PERFIL = 'estoque.perfil'
+const CHAVE_USUARIO = 'estoque.usuario'
 
 function ehPerfil(valor: unknown): valor is Perfil {
     return valor === 'ADMIN' || valor === 'FUNCIONARIO'
@@ -25,7 +26,16 @@ export function lerPerfil(): Perfil | null {
     return ehPerfil(guardado) ? guardado : null
 }
 
+export function salvarNomeDeUsuario(nome: string): void {
+    sessionStorage.setItem(CHAVE_USUARIO, nome)
+}
+
+export function lerNomeDeUsuario(): string | null {
+    return sessionStorage.getItem(CHAVE_USUARIO)
+}
+
 export function limparToken(): void {
     sessionStorage.removeItem(CHAVE_TOKEN)
     sessionStorage.removeItem(CHAVE_PERFIL)
+    sessionStorage.removeItem(CHAVE_USUARIO)
 }

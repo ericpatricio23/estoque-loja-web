@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+    lerNomeDeUsuario,
     lerPerfil,
     lerToken,
     limparToken,
+    salvarNomeDeUsuario,
     salvarPerfil,
     salvarToken,
 } from './session'
@@ -46,13 +48,25 @@ describe('session', () => {
         expect(lerPerfil()).toBeNull()
     })
 
-    it('remove também o perfil ao limpar a sessão', () => {
+    it('devolve null quando não há nome de usuário salvo', () => {
+        expect(lerNomeDeUsuario()).toBeNull()
+    })
+
+    it('salva e lê o nome de usuário', () => {
+        salvarNomeDeUsuario('caixa-1')
+
+        expect(lerNomeDeUsuario()).toBe('caixa-1')
+    })
+
+    it('remove também o perfil e o nome de usuário ao limpar a sessão', () => {
         salvarToken('abc123')
         salvarPerfil('ADMIN')
+        salvarNomeDeUsuario('admin')
 
         limparToken()
 
         expect(lerToken()).toBeNull()
         expect(lerPerfil()).toBeNull()
+        expect(lerNomeDeUsuario()).toBeNull()
     })
 })
