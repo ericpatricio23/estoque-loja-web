@@ -19,3 +19,11 @@ export function criarUsuario(dados: DadosUsuario): Promise<Usuario> {
         corpo: dados,
     })
 }
+
+export function listarUsuarios(): Promise<Usuario[]> {
+    return requisitar<Usuario[]>('/usuarios')
+}
+
+export async function removerUsuario(id: number): Promise<void> {
+    await requisitar(`/usuarios/${id}`, { metodo: 'DELETE' })
+}
