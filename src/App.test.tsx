@@ -129,6 +129,39 @@ describe('App', () => {
         expect(await screen.findByLabelText('Produto 1')).toBeInTheDocument()
     })
 
+    it('mostra a aba de usuários para o administrador', async () => {
+        iniciarSessao('ADMIN')
+
+        render(<App />)
+
+        expect(screen.getByRole('button', { name: 'Usuários' })).toBeInTheDocument()
+        await screen.findByLabelText('Produto 1')
+    })
+
+    it('abre o formulário de novo usuário ao clicar em Usuários', async () => {
+        iniciarSessao('ADMIN')
+        const pessoa = userEvent.setup()
+        render(<App />)
+        await screen.findByLabelText('Produto 1')
+
+        await pessoa.click(screen.getByRole('button', { name: 'Usuários' }))
+
+        expect(screen.getByRole('heading', { name: 'Novo usuário' })).toBeInTheDocument()
+        expect(screen.getByLabelText('Nome de usuário')).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Usuários' })).toHaveAttribute('aria-current', 'page')
+        expect(screen.getByRole('button', { name: 'Vendas' })).not.toHaveAttribute('aria-current')
+        expect(screen.queryByLabelText('Produto 1')).not.toBeInTheDocument()
+    })
+
+    it('não mostra a aba de usuários para o funcionário', async () => {
+        iniciarSessao('FUNCIONARIO')
+
+        render(<App />)
+
+        expect(screen.queryByRole('button', { name: 'Usuários' })).not.toBeInTheDocument()
+        await screen.findByLabelText('Produto 1')
+    })
+
     it('troca para a lista de produtos ao clicar em Produtos', async () => {
         iniciarSessao('ADMIN')
         configurarServidor({
@@ -204,6 +237,24 @@ describe('App', () => {
         expect(await screen.findByLabelText('Produto 1')).toBeInTheDocument()
         expect(screen.queryByRole('button', { name: 'Produtos' })).not.toBeInTheDocument()
         expect(screen.getByText('Funcionário')).toBeInTheDocument()
+    })
+
+    it('não deixa o funcionário herdar a tela de usuários do administrador que saiu antes', async () => {
+        iniciarSessao('ADMIN')
+        configurarServidor({
+            login: () => respostaJson({ token: 'token-do-caixa', perfil: 'FUNCIONARIO' }),
+        })
+        const pessoa = userEvent.setup()
+        render(<App />)
+        await screen.findByLabelText('Produto 1')
+        await pessoa.click(screen.getByRole('button', { name: 'Usuários' }))
+
+        await pessoa.click(screen.getByRole('button', { name: 'Sair' }))
+        await entrarPeloFormulario(pessoa)
+
+        expect(await screen.findByLabelText('Produto 1')).toBeInTheDocument()
+        expect(screen.queryByRole('heading', { name: 'Novo usuário' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Usuários' })).not.toBeInTheDocument()
     })
 
     it('volta ao login quando a sessão expira em qualquer requisição', async () => {

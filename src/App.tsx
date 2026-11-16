@@ -5,8 +5,9 @@ import type { Perfil } from './api/session'
 import Login from './telas/Login'
 import NovaVenda from './telas/NovaVenda'
 import Produtos from './telas/Produtos'
+import Usuarios from './telas/Usuarios'
 
-type Secao = 'vendas' | 'produtos'
+type Secao = 'vendas' | 'produtos' | 'usuarios'
 
 const ROTULO_DO_PERFIL: Record<Perfil, string> = {
     ADMIN: 'Administrador',
@@ -59,14 +60,24 @@ function App() {
                     </button>
 
                     {ehAdministrador && (
-                        <button
-                            type="button"
-                            className="aba"
-                            aria-current={secaoAtual === 'produtos' ? 'page' : undefined}
-                            onClick={() => setSecao('produtos')}
-                        >
-                            Produtos
-                        </button>
+                        <>
+                            <button
+                                type="button"
+                                className="aba"
+                                aria-current={secaoAtual === 'produtos' ? 'page' : undefined}
+                                onClick={() => setSecao('produtos')}
+                            >
+                                Produtos
+                            </button>
+                            <button
+                                type="button"
+                                className="aba"
+                                aria-current={secaoAtual === 'usuarios' ? 'page' : undefined}
+                                onClick={() => setSecao('usuarios')}
+                            >
+                                Usuários
+                            </button>
+                        </>
                     )}
                 </nav>
 
@@ -77,7 +88,11 @@ function App() {
                 </button>
             </header>
 
-            <main>{secaoAtual === 'vendas' ? <NovaVenda /> : <Produtos />}</main>
+            <main>
+                {secaoAtual === 'vendas' && <NovaVenda />}
+                {secaoAtual === 'produtos' && <Produtos />}
+                {secaoAtual === 'usuarios' && <Usuarios />}
+            </main>
         </div>
     )
 }
