@@ -450,3 +450,23 @@ button.aba[aria-current='page'] {
   border-radius: 999px;
   white-space: nowrap;
 }
+
+/* Tela de usuários */
+
+.usuarios h2 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.usuarios .formulario {
+  margin-bottom: 2rem;
+}
+
+.usuarios h2.subtitulo {
+  margin-top: 0.5rem;
+}
+
+.usuarios [role='status']:not(.sucesso) {
+  color: var(--texto-suave);
+}
