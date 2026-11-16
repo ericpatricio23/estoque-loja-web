@@ -437,3 +437,16 @@ button.aba[aria-current='page'] {
     text-align: left;
   }
 }
+
+/* Perfil do usuário no cabeçalho */
+
+.painel .perfil {
+  padding: 0.25rem 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--texto-suave);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  white-space: nowrap;
+}
