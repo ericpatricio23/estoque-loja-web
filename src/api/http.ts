@@ -27,7 +27,7 @@ export function registrarAoExpirarSessao(funcao: (() => void) | null): void {
 function enderecoBase(): string {
     const configurado = import.meta.env.VITE_API_URL as string | undefined
 
-    return (configurado || 'http://localhost:8080').replace(/\/+$/, '')
+    return (configurado || '/api').replace(/\/+$/, '')
 }
 
 async function lerCorpo(resposta: Response): Promise<unknown> {
