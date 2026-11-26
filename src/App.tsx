@@ -4,10 +4,11 @@ import { registrarAoExpirarSessao } from './api/http'
 import type { Perfil } from './api/session'
 import Login from './telas/Login'
 import NovaVenda from './telas/NovaVenda'
+import Historico from './telas/Historico'
 import Produtos from './telas/Produtos'
 import Usuarios from './telas/Usuarios'
 
-type Secao = 'vendas' | 'produtos' | 'usuarios'
+type Secao = 'vendas' | 'produtos' | 'historico' | 'usuarios'
 
 const ROTULO_DO_PERFIL: Record<Perfil, string> = {
     ADMIN: 'Administrador',
@@ -72,6 +73,14 @@ function App() {
                             <button
                                 type="button"
                                 className="aba"
+                                aria-current={secaoAtual === 'historico' ? 'page' : undefined}
+                                onClick={() => setSecao('historico')}
+                            >
+                                Histórico
+                            </button>
+                            <button
+                                type="button"
+                                className="aba"
                                 aria-current={secaoAtual === 'usuarios' ? 'page' : undefined}
                                 onClick={() => setSecao('usuarios')}
                             >
@@ -91,6 +100,7 @@ function App() {
             <main>
                 {secaoAtual === 'vendas' && <NovaVenda />}
                 {secaoAtual === 'produtos' && <Produtos />}
+                {secaoAtual === 'historico' && <Historico />}
                 {secaoAtual === 'usuarios' && <Usuarios />}
             </main>
         </div>
