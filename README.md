@@ -1,75 +1,55 @@
-# React + TypeScript + Vite
+# Deadline Store - Interface
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interface web de estoque e vendas da **Deadline**, loja física em Alegrete (RS), feita com React e TypeScript. Faz parte de um sistema maior: o projeto completo, com a orquestração de produção, está em [estoque-loja](https://github.com/ericpatricio23/estoque-loja). A API fica em [dead-line-store-spring](https://github.com/ericpatricio23/dead-line-store-spring).
 
-Currently, two official plugins are available:
+## Telas
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Tela | Quem vê | O que faz |
+|---|---|---|
+| Login | todos | Entrada com usuário e senha individuais |
+| Vendas | todos | Registra uma venda com vários itens, calcula o total e baixa o estoque |
+| Produtos | administrador | Lista, cadastra, edita e exclui produtos (com confirmação) |
+| Histórico | administrador | Vendas por dia, semana e mês; abre as vendas de um dia e permite cancelar uma venda, devolvendo o estoque |
+| Usuários | administrador | Cria funcionários e administradores, lista e remove usuários |
 
-## React Compiler
+A sessão expira sozinha quando a API responde 401, e as abas mudam conforme o perfil.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tecnologias
 
-## Expanding the ESLint configuration
+React 19 · TypeScript · Vite · Vitest + Testing Library · ESLint · nginx (em produção) · Docker
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Como rodar localmente
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Requisitos: Node 22 e a [API](https://github.com/ericpatricio23/dead-line-store-spring) rodando em `http://localhost:8080`.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm ci
+cp .env.example .env
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+A interface abre em `http://localhost:5173`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+O endereço da API vem de `VITE_API_URL`. Se a variável não estiver definida, a interface chama `/api` na própria origem, que é o modo usado em produção (o nginx repassa para a API).
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Testes
+
+```bash
+npm test          # 186 testes (Vitest)
+npm run lint
+npm run build     # type check + build
+```
+
+O CI executa lint, build e testes a cada push e pull request.
+
+## Imagem Docker e produção
+
+A cada push na `main`, o GitHub Actions testa e, se passar, publica:
 
 ```
+ghcr.io/ericpatricio23/estoque-web:latest
+```
+
+A imagem tem duas etapas (build com Node e servidor nginx sem root), um *healthcheck* e o `nginx.conf` que repassa `/api` para o backend e devolve o `index.html` nas demais rotas. O `.env` nunca entra na imagem (está no `.dockerignore`).
+
+Para subir o sistema completo (interface, API e banco) use o Docker Compose de [estoque-loja](https://github.com/ericpatricio23/estoque-loja).
