@@ -1,6 +1,6 @@
 # Deadline Store - Interface
 
-Interface web de estoque e vendas da **Deadline**, loja física em Alegrete (RS), feita com React e TypeScript. Faz parte de um sistema maior: o projeto completo, com a orquestração de produção, está em [estoque-loja](https://github.com/ericpatricio23/estoque-loja). A API fica em [dead-line-store-spring](https://github.com/ericpatricio23/dead-line-store-spring).
+Interface web de estoque e vendas da **Deadline**, loja física em Alegrete (RS), feita com React e TypeScript. Faz parte de um sistema maior: o projeto completo, com a orquestração de produção, está em [estoque-loja](https://github.com/ericpatricio23/estoque-loja). A API fica em [estoque-loja-api](https://github.com/ericpatricio23/estoque-loja-api).
 
 ## Telas
 
@@ -20,7 +20,7 @@ React 19 · TypeScript · Vite · Vitest + Testing Library · ESLint · nginx (e
 
 ## Como rodar localmente
 
-Requisitos: Node 22 e a [API](https://github.com/ericpatricio23/dead-line-store-spring) rodando em `http://localhost:8080`.
+Requisitos: Node 22 e a [API](https://github.com/ericpatricio23/estoque-loja-api) rodando em `http://localhost:8080`.
 
 ```bash
 npm ci
